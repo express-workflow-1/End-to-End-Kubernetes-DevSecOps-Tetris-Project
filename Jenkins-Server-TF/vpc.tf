@@ -54,10 +54,11 @@ resource "aws_security_group" "security-group" {
       protocol         = "tcp"
       ipv6_cidr_blocks = ["::/0"]
       #ipv6_cidr_blocks = ["2001:4860::/32"]
-      self             = false
-      prefix_list_ids  = []
-      security_groups  = []
-      cidr_blocks      = ["71.246.193.7/32"]
+      self            = false
+      prefix_list_ids = []
+      security_groups = []
+      cidr_blocks     = ["0.0.0.0/0"]
+      #cidr_blocks      = ["00.000.000.1/32"]
     }
   ]
 

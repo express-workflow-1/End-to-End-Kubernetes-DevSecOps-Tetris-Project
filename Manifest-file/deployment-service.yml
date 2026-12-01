@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
       - name: tetris
-        image: avian19/tetrisv1:5
+        image: avian19/tetrisv1:6
         ports:
         - containerPort: 3000
 ---

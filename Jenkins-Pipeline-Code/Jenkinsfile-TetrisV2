@@ -13,7 +13,7 @@ pipeline {
     environment {
         SCANNER_HOME = tool 'sonar-scanner'
         APP_DIR      = 'Tetris-V2'
-        IMAGE_REPO   = 'ennodim/tetrisv1'
+        IMAGE_REPO   = 'ennodim/tetrisv2'
         IMAGE_TAG    = "${IMAGE_REPO}:${BUILD_NUMBER}"
     }
 

@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
       - name: tetris
-        image: ennodim/tetrisv1:9
+        image: ennodim/tetrisv1:10
         ports:
         - containerPort: 3000
 ---

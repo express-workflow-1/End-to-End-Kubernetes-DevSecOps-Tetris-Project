@@ -3,8 +3,9 @@ pipeline {
     tools {
         nodejs 'nodejs'
     }
-    environment  {
-        SCANNER_HOME=tool 'sonar-scanner'
+    environment {
+        SCANNER_HOME = tool 'sonar-scanner'
+        IMAGE_NAME   = 'ennodim/tetrisv1'
     }
     stages {
         stage('Cleaning Workspace') {
@@ -21,8 +22,11 @@ pipeline {
             steps {
                 dir('Tetris-V1') {
                     withSonarQubeEnv('sonar-scanner') {
-                        sh ''' $SCANNER_HOME/bin/sonar-scanner -Dsonar.projectName=Tetris \
-                        -Dsonar.projectKey=Tetris '''
+                        sh '''
+                            $SCANNER_HOME/bin/sonar-scanner \
+                                -Dsonar.projectName=Tetris \
+                                -Dsonar.projectKey=Tetris
+                        '''
                     }
                 }
             }
@@ -44,7 +48,11 @@ pipeline {
         stage('OWASP Dependency-Check Scan') {
             steps {
                 dir('Tetris-V1') {
-                    dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
+                    // Use --noupdate if skipping NIST NVD API key; or pass --nvdApiKey via withCredentials
+                    dependencyCheck(
+                        additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit --noupdate',
+                        odcInstallation: 'DP-Check'
+                     )
                     dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
                 }
             }
@@ -56,61 +64,54 @@ pipeline {
                 }
             }
         }
-        stage("Docker Image Build") {
+        stage('Docker Image Build and Push') {
             steps {
-                script {
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
                     dir('Tetris-V1') {
-                        withDockerRegistry(credentialsId: 'docker', toolName: 'docker') {
-                            sh 'docker system prune -f'
-                            sh 'docker build -t tetrisv1 .'
-                        }
+                        sh '''
+                            echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                            docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} .
+                            docker push ${IMAGE_NAME}:${BUILD_NUMBER}
+                        '''
                     }
                 }
             }
         }
-        stage("Docker Image Pushing") {
+        stage('TRIVY Image Scan') {
             steps {
-                script {
-                    withDockerRegistry(credentialsId: 'docker', toolName: 'docker') {
-                        sh 'docker tag tetrisv1 avian19/tetrisv1:${BUILD_NUMBER}'
-                        sh 'docker push avian19/tetrisv1:${BUILD_NUMBER}'
-                    }
-                }
-            }
-        }
-        stage("TRIVY Image Scan") {
-            steps {
-                sh 'trivy image avian19/tetrisv1:${BUILD_NUMBER} > trivyimage.txt'
-            }
-        }
-        stage('Checkout Code') {
-            steps {
-                git branch: 'main', url: 'https://github.com/express-workflow-1/End-to-End-Kubernetes-DevSecOps-Tetris-Project.git'
+                sh "trivy image ${IMAGE_NAME}:${BUILD_NUMBER} > trivyimage.txt"
             }
         }
         stage('Update Deployment file') {
             environment {
-                GIT_REPO_NAME = "End-to-End-Kubernetes-DevSecOps-Tetris-Project"
-                GIT_USER_NAME = "AmanPathak-DevOps"
+                GIT_REPO_NAME = 'End-to-End-Kubernetes-DevSecOps-Tetris-Project'
+                GIT_USER_NAME = 'express-workflow-1'
             }
             steps {
                 dir('Manifest-file') {
                     withCredentials([string(credentialsId: 'github', variable: 'GITHUB_TOKEN')]) {
                         sh '''
-                            git config user.email "aman07pathak@gmail.com"
-                            git config user.name "AmanPathak-DevOps"
-                            BUILD_NUMBER=${BUILD_NUMBER}
-                            echo $BUILD_NUMBER
+                            git config user.email "e.nnodim@yahoo.com"
+                            git config user.name "express-workflow-1"
                             imageTag=$(grep -oP '(?<=tetrisv1:)[^ ]+' deployment-service.yml)
-                            echo $imageTag
+                            echo "Current tag: ${imageTag}, New tag: ${BUILD_NUMBER}"
                             sed -i "s/tetrisv1:${imageTag}/tetrisv1:${BUILD_NUMBER}/" deployment-service.yml
                             git add deployment-service.yml
-                            git commit -m "Update deployment Image to version \${BUILD_NUMBER}"
-                            git push https://${GITHUB_TOKEN}@github.com/${GIT_USER_NAME}/${GIT_REPO_NAME} HEAD:master
+                            git commit -m "Update deployment Image to version ${BUILD_NUMBER}"
+                            git push https://${GITHUB_TOKEN}@github.com/${GIT_USER_NAME}/${GIT_REPO_NAME}.git HEAD:main
                         '''
                     }
                 }
             }
+        }
+    }
+    post {
+        always {
+            sh 'docker logout || true'
         }
     }
 }

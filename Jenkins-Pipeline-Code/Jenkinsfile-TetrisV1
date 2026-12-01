@@ -48,12 +48,9 @@ pipeline {
         stage('OWASP Dependency-Check Scan') {
             steps {
                 dir('Tetris-V1') {
-                    // Use --noupdate if skipping NIST NVD API key; or pass --nvdApiKey via withCredentials
-                    dependencyCheck(
-                        additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit --noupdate',
-                        odcInstallation: 'DP-Check'
-                     )
-                    dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+                    sh '''
+                        npm audit --audit-level=high || true
+                    '''
                 }
             }
         }

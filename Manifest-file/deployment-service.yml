@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
       - name: tetris
-        image: ennodim/tetrisv2:latest
+        image: <docker-hub-profile-name>/tetrisv2:latest
         ports:
         - containerPort: 3000
 ---

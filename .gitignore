@@ -45,3 +45,18 @@ terraform.rc
 
 ## Prevent all AWS key pairs from being uploaded.
 *.pem
+
+
+# Local environment files and secrets
+.env
+*.env
+!.env.example
+
+# macOS metadata
+.DS_Store
+._*
+
+# Editor temporary / swap files
+*.swp
+*.swo
+*~

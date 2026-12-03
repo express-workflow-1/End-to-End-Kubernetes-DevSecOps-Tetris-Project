@@ -5,7 +5,7 @@ pipeline {
     }
     environment {
         SCANNER_HOME = tool 'sonar-scanner'
-        IMAGE_NAME   = 'ennodim/tetrisv1'
+        IMAGE_NAME   = '<docker-hub-profile-name>/tetrisv1'
     }
     stages {
         stage('Cleaning Workspace') {
@@ -92,7 +92,7 @@ pipeline {
                 dir('Manifest-file') {
                     withCredentials([string(credentialsId: 'github', variable: 'GITHUB_TOKEN')]) {
                         sh '''
-                            git config user.email "e.nnodim@yahoo.com"
+                            git config user.email "<github-user-email>"
                             git config user.name "express-workflow-1"
                             imageTag=$(grep -oP '(?<=tetrisv1:)[^ ]+' deployment-service.yml)
                             echo "Current tag: ${imageTag}, New tag: ${BUILD_NUMBER}"

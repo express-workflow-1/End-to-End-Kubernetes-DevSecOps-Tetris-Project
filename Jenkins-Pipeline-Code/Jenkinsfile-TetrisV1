@@ -92,7 +92,7 @@ pipeline {
                 dir('Manifest-file') {
                     withCredentials([string(credentialsId: 'github', variable: 'GITHUB_TOKEN')]) {
                         sh '''
-                            git config user.email "<github-user-email>"
+                            git config user.email "<github-profile-email-address>"
                             git config user.name "express-workflow-1"
                             imageTag=$(grep -oP '(?<=tetrisv1:)[^ ]+' deployment-service.yml)
                             echo "Current tag: ${imageTag}, New tag: ${BUILD_NUMBER}"
